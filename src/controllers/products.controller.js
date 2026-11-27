@@ -1,4 +1,9 @@
-import { listProducts, registerProduct, registerEntry } from "../services/products.service.js";
+import {
+    listProducts,
+    registerProduct,
+    registerEntry,
+    updateProductStatus,
+} from "../services/products.service.js";
 import { isValidAmount } from "../utils/validator.utils.js";
 
 export async function getProducts(req, res, next) {
@@ -186,13 +191,15 @@ export async function postEntry(req, res, next) {
 
 }
 
-export async function patchProductStatus(req, res) {
-    //TODO: validar o ID e o estado e chamar os service
+export async function patchProductStatus(req, res, next) {
     const productId = req.params.productId;
 
     // products.id é BIGINT. Primeiro verificamos o formato;
     // depois comparamos com o maior valor aceito pelo PostgreSQL.
-    const isValidProductId = typeof productId === "string" && /^[1-9]\d*$/.test(productId) && BigInt(productId) <= 9223372036854775807n;
+    const isValidProductId =
+        typeof productId === "string" &&
+        /^[1-9]\d*$/.test(productId) &&
+        BigInt(productId) <= 9223372036854775807n;
 
     if (!isValidProductId) {
         return res.status(400).json({
@@ -220,9 +227,22 @@ export async function patchProductStatus(req, res) {
     });
   }
 
-  // Temporário: quando a validação passar, ainda falta chamar o service.
+    try {
+        // O middleware JWT validou o token e colocou o usuário autenticado aqui.
+        // Esse ID limita a atualização aos produtos pertencentes à conta atual.
+        const userId = req.user.id;
 
-    return res.status(501).json({
-        error: "Endpoint ainda nao implementado"
-    })
+        // O service atualiza o estado e retorna o produto ou null quando não o encontra.
+        const product = await updateProductStatus(userId, productId, is_active);
+
+        // O filtro por usuário no service também protege contra IDs de outras contas.
+        if (!product) {
+            return res.status(404).json({ error: "Produto não encontrado." });
+        }
+
+        return res.status(200).json({ product });
+    } catch (error) {
+        // Encaminha falhas e conflito de nome ao middleware global de erros.
+        return next(error);
+    }
 }
