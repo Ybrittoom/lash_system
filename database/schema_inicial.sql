@@ -61,8 +61,9 @@ CREATE TABLE products (
     )
 );
 
--- Evita nomes duplicados entre produtos ativos
--- do mesmo usuário, ignorando maiúsculas/minúsculas.
+-- TODO: depois de auditar e tratar nomes duplicados existentes,
+-- considerar uma regra única que também inclua produtos inativos.
+-- Regra atual: evita nomes repetidos entre produtos ativos do mesmo usuário.
 CREATE UNIQUE INDEX products_user_name_unique
 ON products (user_id, LOWER(name))
 WHERE is_active = TRUE;

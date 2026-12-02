@@ -174,7 +174,6 @@ export async function postEntry(req, res, next) {
 
         const entry = await registerEntry(userId, productId, quantity, notes);
 
-        // TODO: conferir no Insomnia saldo atualizado, histórico e casos rejeitados.
         return res.status(201).json({ entry });
     } catch (error) {
         // Erros de regra de negócio do service viram respostas 4xx; falhas inesperadas seguem ao middleware.

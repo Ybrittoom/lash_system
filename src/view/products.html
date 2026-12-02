@@ -58,6 +58,8 @@
               <option value="inactive">Inativos</option>
             </select>
           </div>
+          <!-- Feedback da tabela fica separado das mensagens dos formulários de cadastro e entrada. -->
+          <p class="form-feedback table-feedback" id="status-feedback" role="status" aria-live="polite" hidden></p>
 
           <div class="table-scroll">
             <table class="product-table">
@@ -68,6 +70,8 @@
                   <th scope="col">UNIDADE</th>
                   <th scope="col">QUANTIDADE</th>
                   <th scope="col">ESTADO</th>
+                  <!-- renderProducts() cria o botão correspondente em cada linha desta coluna. -->
+                  <th scope="col">AÇÕES</th>
                 </tr>
               </thead>
               <tbody id="products-table-body"></tbody>

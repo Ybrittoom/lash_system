@@ -1,23 +1,41 @@
-# Próxima tarefa
+# Tarefa atual
 
-## Criar endpoint para ativar ou desativar um produto
+## Auditar nomes de produtos duplicados antes de mudar o índice
 
-**Estado:** a página lista os estados e filtra produtos ativos/inativos; o endpoint para mudar esse estado ainda não existe.
+**Estado:** os botões de ativar/desativar foram conferidos. A regra atual do banco impede dois produtos ativos com o mesmo nome, mas permite um ativo e outro inativo com esse nome.
 
-**Onde começar:** `src/routes/products.routes.js`, no `TODO` logo abaixo da rota de cadastro.
+**Onde:** `database/schema_inicial.sql`, no `TODO` acima de `products_user_name_unique`.
 
-**Objetivo:** implementar `PATCH /api/v1/products/:productId/status`, protegido pelo middleware JWT. A requisição deve receber `{ "is_active": false }` ou `{ "is_active": true }`.
+**Objetivo desta etapa:** consultar os nomes repetidos e contar as movimentações associadas a cada registro, sem alterar nem excluir dados.
 
-**Regras para implementar:**
+Execute no pgAdmin ou no cliente SQL conectado ao banco de desenvolvimento:
 
-1. Validar o `productId` da URL e o corpo da requisição.
-2. Usar `request.user.id` para garantir que só o dono altere o produto.
-3. Atualizar apenas `is_active` e `updated_at`, retornando o produto atualizado.
-4. Responder `404` se o produto não existir para aquele usuário.
-5. Considerar conflito `409` ao reativar um produto cujo nome já esteja sendo usado por outro produto ativo do mesmo usuário.
+```sql
+WITH duplicate_names AS (
+    SELECT
+        user_id,
+        LOWER(BTRIM(name)) AS normalized_name
+    FROM products
+    GROUP BY user_id, LOWER(BTRIM(name))
+    HAVING COUNT(*) > 1
+)
+SELECT
+    p.user_id,
+    p.id AS product_id,
+    p.name,
+    p.is_active,
+    p.quantity,
+    COUNT(sm.id) AS movement_count
+FROM products AS p
+JOIN duplicate_names AS d
+  ON d.user_id = p.user_id
+ AND d.normalized_name = LOWER(BTRIM(p.name))
+LEFT JOIN stock_movements AS sm
+  ON sm.product_id = p.id
+GROUP BY p.user_id, p.id, p.name, p.is_active, p.quantity
+ORDER BY p.user_id, LOWER(BTRIM(p.name)), p.id;
+```
 
-**Arquivos para seguir:** rota → controller → service → teste manual no Insomnia.
+**Importante:** é somente um `SELECT`; não rode `DELETE`, `UPDATE` ou alteração de índice nesta etapa. Envie os resultados para decidir como preservar os produtos e seus históricos.
 
-**Como conferir:** enviar o PATCH com token e `is_active: false`, conferir que o produto aparece como inativo na listagem; depois enviar `is_active: true` e conferir que volta a aparecer como ativo. Testar também ID inválido, produto de outro usuário e corpo inválido.
-
-Não altere quantidade nem histórico de estoque neste endpoint.
+**Etapa futura:** depois de resolver os dados duplicados, alterar o índice para impedir nomes repetidos entre ativos e inativos e ajustar a mensagem `409` para explicar que o produto já existe no catálogo.

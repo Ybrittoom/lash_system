@@ -1,5 +1,4 @@
 // A tela usa as mesmas APIs que o Insomnia, enviando o JWT da sessao atual.
-// TODO: conferir no navegador os campos, o filtro de estado e os formulários da página.
 const tokenStorageKey = "lashSystema.accessToken";
 const productsEndpoint = "/api/v1/products";
 
@@ -10,6 +9,8 @@ const productSelect = document.querySelector("#entry-product");
 const searchInput = document.querySelector("#product-search");
 const statusFilter = document.querySelector("#product-status-filter");
 const productFeedback = document.querySelector("#product-feedback");
+// Área de mensagens da tabela para ações e carregamento de produtos.
+const statusFeedback = document.querySelector("#status-feedback");
 const entryFeedback = document.querySelector("#entry-feedback");
 const productsListCount = document.querySelector("#products-list-count");
 const productSubmit = document.querySelector("#product-submit");
@@ -19,6 +20,8 @@ const minimumInput = document.querySelector("#minimum-quantity");
 const entryQuantityInput = document.querySelector("#entry-quantity");
 const token = sessionStorage.getItem(tokenStorageKey);
 
+// Cópia em memória dos produtos: a busca e o filtro são aplicados nesta lista.
+// Após uma alteração, loadProducts() busca os dados novos no servidor.
 let products = [];
 
 if (!token) {
@@ -28,6 +31,7 @@ if (!token) {
 }
 
 async function requestJson(url, options = {}) {
+  // Centraliza as chamadas à API: adiciona o JWT, envia JSON e transforma erros HTTP em erros JS.
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -54,6 +58,7 @@ async function requestJson(url, options = {}) {
 }
 
 function showFeedback(element, message, isError = false) {
+  // Mostra uma mensagem e deixa o CSS escolher a aparência de sucesso ou erro.
   element.textContent = message;
   element.dataset.state = isError ? "error" : "success";
   element.hidden = false;
@@ -72,6 +77,7 @@ function makeCell(text, className) {
 }
 
 function renderProducts() {
+  // Aplica busca e filtro localmente sem consultar o servidor a cada mudança na tela.
   const query = searchInput.value.trim().toLocaleLowerCase("pt-BR");
   const visibleProducts = products.filter((product) =>
     `${product.name} ${product.category || ""}`.toLocaleLowerCase("pt-BR").includes(query) &&
@@ -86,7 +92,8 @@ function renderProducts() {
   if (visibleProducts.length === 0) {
     const row = document.createElement("tr");
     const cell = makeCell(products.length ? "Nenhum produto corresponde aos filtros." : "Você ainda não cadastrou produtos.");
-    cell.colSpan = 5;
+    // A mensagem ocupa as seis colunas, inclusive a coluna de ações.
+    cell.colSpan = 6;
     row.append(cell);
     tableBody.append(row);
   }
@@ -120,12 +127,30 @@ function renderProducts() {
     status.append(dot, document.createTextNode(product.is_active ? " Ativo" : " Inativo"));
     statusCell.append(status);
 
+    // Cada linha ganha uma célula de ação. O botão oferece a ação contrária ao estado atual.
+    const actionCell = document.createElement("td");
+    const actionButton = document.createElement("button");
+    actionButton.type = "button";
+    actionButton.className = "status-toggle-button";
+    // data-* associa o botão ao ID e ao estado desejado sem mostrar esses dados na interface.
+    // dataset guarda texto; o listener mais abaixo converte nextActive de volta para booleano.
+    actionButton.dataset.productId = String(product.id);
+    actionButton.dataset.nextActive = String(!product.is_active);
+    actionButton.textContent = product.is_active ? "Desativar" : "Ativar";
+    // Inclui o nome do produto no rótulo acessível do botão.
+    actionButton.setAttribute(
+      "aria-label",
+      `${product.is_active ? "Desativar" : "Ativar"} ${product.name}`
+    );
+    actionCell.append(actionButton);
+
     row.append(
       nameCell,
       makeCell(product.category || "—"),
       makeCell(product.unit, "unit-label"),
       quantityCell,
-      statusCell
+      statusCell,
+      actionCell
     );
     tableBody.append(row);
   }
@@ -143,12 +168,13 @@ function renderProducts() {
 
 async function loadProducts() {
   try {
+    // Atualiza a cópia local; renderProducts reaplica os filtros que continuam selecionados.
     const data = await requestJson(productsEndpoint, { method: "GET" });
     products = Array.isArray(data.products) ? data.products : [];
     renderProducts();
   } catch (error) {
     productsListCount.textContent = "Não foi possível carregar os produtos.";
-    showFeedback(productFeedback, error.message, true);
+    showFeedback(statusFeedback, error.message, true);
   }
 }
 
@@ -207,6 +233,47 @@ entryForm.addEventListener("submit", async (event) => {
 
 searchInput.addEventListener("input", renderProducts);
 statusFilter.addEventListener("change", renderProducts);
+
+// Listener delegado: renderProducts recria os botões, mas o tbody permanece na página.
+tableBody.addEventListener("click", async (event) => {
+  const button = event.target.closest(".status-toggle-button");
+
+  // Cliques fora de um botão de estado não fazem nada.
+  if (!button) return;
+
+  const productId = button.dataset.productId;
+  // Converte o texto "true" ou "false" guardado em data-next-active para booleano.
+  const nextActive = button.dataset.nextActive === "true";
+  // Evita envios repetidos enquanto o servidor processa o PATCH.
+  button.disabled = true;
+  statusFeedback.hidden = true;
+
+  try {
+    // encodeURIComponent protege o ID no caminho; requestJson acrescenta o Bearer token.
+    await requestJson(
+      `${productsEndpoint}/${encodeURIComponent(productId)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: nextActive }),
+      }
+    );
+
+    showFeedback(
+      statusFeedback,
+      nextActive ? "Produto ativado." : "Produto desativado."
+    );
+
+    // Busca a lista atualizada para redesenhar o estado, o botão e os filtros.
+    await loadProducts();
+  } catch (error) {
+    // A API pode, por exemplo, responder 409 se o nome já estiver em uso.
+    showFeedback(statusFeedback, error.message, true);
+  } finally {
+    // Após a atualização, o botão antigo sai do DOM; só reabilite se ainda existir.
+    if (button.isConnected) button.disabled = false;
+  }
+});
+
 document.querySelector("#show-product-form").addEventListener("click", () => {
   document.querySelector("#new-product").scrollIntoView({ behavior: "smooth", block: "center" });
   document.querySelector("#product-name").focus({ preventScroll: true });

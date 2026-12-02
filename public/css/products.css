@@ -1665,6 +1665,35 @@ select:focus-visible {
   line-height: 1.5;
 }
 
+/* Espaçamento da mensagem associada às ações de produto, acima da tabela. */
+.table-feedback {
+  margin: 0 30px 14px;
+}
+
+/* Estilo dos botões Ativar/Desativar criados dinamicamente pelo products.js. */
+.status-toggle-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #dfcda8;
+  border-radius: 8px;
+  color: #6d5123;
+  background: #fbf7ed;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-toggle-button:hover:not(:disabled) {
+  border-color: #c9ac72;
+  background: #f4ecd9;
+}
+
+.status-toggle-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .page-footer {
   margin-top: 24px;
   font-size: 12px;

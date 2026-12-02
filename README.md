@@ -1,55 +1,54 @@
 # Lash Systema
 
-Sistema web de controle de materiais e estoque para uma profissional de extensão de cílios. O projeto usa HTML, CSS e JavaScript no front-end, Node.js e Express na API, e PostgreSQL no banco de dados.
+Sistema web para organizar materiais e acompanhar o estoque de uma profissional de extensões de cílios. O front-end usa HTML, CSS e JavaScript; a API usa Node.js e Express; os dados ficam no PostgreSQL.
 
 ## Funcionalidades disponíveis
 
-- Página de login conectada à API.
-- Autenticação por e-mail e senha com senha armazenada como hash.
-- Token JWT para identificar o usuário nas rotas privadas.
+- Login com e-mail e senha e autenticação por JWT.
 - Consulta do perfil autenticado.
-- Listagem de produtos ativos pertencentes ao usuário autenticado.
-- Verificação de saúde da API e da conexão com o banco.
+- Catálogo de produtos por usuário, com busca e filtro por estado ativo/inativo.
+- Cadastro de produtos com estoque inicial zero.
+- Ativação e desativação de produtos pela API.
+- Registro de entrada de estoque com atualização do saldo e histórico na mesma transação.
+- Verificação da saúde da API e da conexão com o banco.
 
-Cadastro e edição de produtos, movimentações de estoque, dashboard e outras telas ainda fazem parte do roadmap.
+Na página de produtos, cada item tem uma ação para ativar ou desativar seu estado.
 
 ## Tecnologias
 
-- Node.js com módulos ES.
-- Express.
-- PostgreSQL e `pg`.
-- `bcryptjs` para verificar senhas com hash.
-- `jsonwebtoken` para emitir e validar tokens JWT.
-- HTML, CSS e JavaScript sem framework no front-end.
+- Node.js com módulos ES e Express.
+- PostgreSQL com o pacote `pg`.
+- `bcryptjs` para conferir senhas armazenadas como hash.
+- `jsonwebtoken` para emitir e validar JWT.
+- HTML, CSS e JavaScript sem framework no navegador.
 
-## Estrutura do projeto
+## Estrutura
 
 ```text
 database/
-  schema_inicial.sql       # Tabelas e índices do PostgreSQL
+  schema_inicial.sql       # Tabelas, restrições e índices do banco
 public/
   assets/img/              # Imagens e texturas da interface
-  css/                     # Estilos
-  js/                      # JavaScript do navegador
+  css/                     # Estilos das páginas
+  js/                      # Código executado no navegador
 src/
   config/                  # Conexão com PostgreSQL
-  controllers/             # Entrada e resposta HTTP
-  middleware/              # Autenticação e validações compartilhadas
+  controllers/             # Validação HTTP e respostas
+  middleware/              # Autenticação JWT
   routes/                  # Métodos e caminhos da API
   services/                # Consultas e regras de negócio
-src/view/
-  login.html               # Página HTML de login
+  view/                    # Páginas HTML
 ```
 
-O Express serve os arquivos de `public/` e entrega `src/view/login.html` em `/` e `/login`. O front-end e a API usam a mesma origem durante o desenvolvimento.
+O Express serve os arquivos de `public/`. As páginas estão disponíveis em `/` e `/login` (login) e `/products` (catálogo). A API e o front-end usam a mesma origem.
 
-## Requisitos
+## Requisitos e configuração
 
 - Node.js instalado.
-- PostgreSQL acessível.
-- Banco criado e com o script `database/schema_inicial.sql` executado.
+- PostgreSQL acessível e banco criado.
+- Script `database/schema_inicial.sql` executado.
 
-Configure as variáveis no arquivo local `.env`:
+Crie um `.env` na raiz:
 
 ```env
 PORT=3000
@@ -64,9 +63,9 @@ DB_SSL=false
 JWT_SECRET=adicione_um_segredo_longo_e_aleatorio
 ```
 
-`JWT_SECRET` assina os tokens e é obrigatório para iniciar o servidor. Use um valor aleatório e mantenha-o privado. O `.env` está listado no `.gitignore` e não deve ser enviado ao Git.
+`JWT_SECRET` é obrigatório para iniciar o servidor e deve ser mantido privado. O `.env` está no `.gitignore`; não o envie ao Git.
 
-Se for criar uma conta manualmente usando `crypt()` e `gen_salt()` no PostgreSQL, habilite antes a extensão necessária:
+Se criar usuários manualmente usando `crypt()` e `gen_salt()` no PostgreSQL, habilite a extensão:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -74,35 +73,35 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 ## Executar
 
-Na raiz do projeto, instale as dependências e inicie o modo de desenvolvimento:
+Na raiz do projeto:
 
 ```bash
 npm install
 npm run dev
 ```
 
-No PowerShell do Windows, se a política de execução bloquear `npm.ps1`, use:
+No PowerShell, se a política bloquear `npm.ps1`, use `npm.cmd run dev`. Para iniciar sem reinício automático, use `npm start`.
 
-```powershell
-npm.cmd run dev
-```
+## Rotas de páginas
 
-Para iniciar sem reinício automático ao alterar arquivos:
-
-```bash
-npm start
-```
-
-A página de login fica em `http://localhost:3000/` ou `http://localhost:3000/login`.
+| Método | Caminho | Página |
+|---|---|---|
+| `GET` | `/` ou `/login` | Login |
+| `GET` | `/products` | Catálogo de produtos |
 
 ## Rotas da API
 
-| Método | Caminho | Autenticação | Função |
+As rotas marcadas como privadas precisam do header `Authorization: Bearer <token>`.
+
+| Método | Caminho | Acesso | Descrição |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/login` | Não | Confere e-mail e senha e retorna um JWT. |
-| `GET` | `/api/v1/me` | Bearer token | Retorna o perfil do usuário autenticado. |
-| `GET` | `/api/v1/products` | Bearer token | Lista os produtos ativos do usuário autenticado. |
-| `GET` | `/api/health` | Não | Confere se a API consegue consultar o PostgreSQL. |
+| `POST` | `/api/v1/auth/login` | Público | Confere e-mail e senha e retorna JWT. |
+| `GET` | `/api/v1/me` | JWT | Retorna o perfil autenticado. |
+| `GET` | `/api/v1/products` | JWT | Lista todos os produtos do usuário, ativos e inativos. |
+| `POST` | `/api/v1/products` | JWT | Cadastra produto com saldo zero. |
+| `PATCH` | `/api/v1/products/:productId/status` | JWT | Ativa ou desativa um produto do usuário. |
+| `POST` | `/api/v1/products/:productId/movements` | JWT | Registra entrada de estoque. |
+| `GET` | `/api/health` | Público | Confere se a API consulta o PostgreSQL. |
 
 ### Login
 
@@ -115,51 +114,71 @@ A página de login fica em `http://localhost:3000/` ou `http://localhost:3000/lo
 }
 ```
 
-Quando as credenciais estão corretas, a resposta `200` contém `token` e dados públicos do usuário. O token expira em uma hora. Para credenciais incorretas, a API retorna `401` sem informar se o e-mail existe.
+Com credenciais corretas, retorna `200` com um token e dados públicos do usuário. O token expira em uma hora. Credenciais incorretas retornam `401` sem revelar se o e-mail existe.
 
-### Perfil autenticado
-
-`GET /api/v1/me`
-
-Envie o token no header:
-
-```text
-Authorization: Bearer <token>
-```
-
-A resposta `200` contém o perfil público do usuário. Sem token, ou com token inválido ou expirado, a API retorna `401`.
-
-### Listagem de produtos
+### Listar produtos
 
 `GET /api/v1/products`
 
-Envie o mesmo header `Authorization: Bearer <token>`. A API filtra os produtos pelo ID do usuário validado no token e retorna apenas os ativos, em ordem alfabética. Se não houver produtos, a lista fica vazia. A resposta atual envolve essa lista na propriedade `user`.
+A resposta tem o formato `{ "products": [...] }`. Os produtos são filtrados pelo ID do usuário autenticado e ordenados por nome; produtos ativos e inativos são incluídos.
 
-## Testar pelo Insomnia
+### Cadastrar produto
 
-1. Inicie o servidor e envie `POST http://localhost:3000/api/v1/auth/login` com e-mail e senha no body JSON.
-2. Copie o token retornado.
-3. Faça `GET http://localhost:3000/api/v1/me` com o token como Bearer Token.
-4. Faça `GET http://localhost:3000/api/v1/products` com o mesmo token.
-5. Teste uma rota privada sem token; a resposta esperada é `401`.
+`POST /api/v1/products`
 
-## Front-end de login
+Exemplo de body:
 
-O formulário em `src/view/login.html` envia e-mail e senha para o endpoint de login. O token é guardado em `sessionStorage`, que dura apenas enquanto a aba permanecer aberta. Ao recarregar a página, o JavaScript consulta `/api/v1/me` para validar e restaurar a sessão. O botão “Entrar com outra conta” remove o token da aba; ainda não existe uma rota no servidor para revogar um JWT.
+```json
+{
+  "name": "Pinça curva",
+  "category": "Acessórios",
+  "unit": "unidade",
+  "minimum_quantity": 1
+}
+```
 
-## Organização e segurança
+O campo `quantity` não deve ser enviado: produtos novos começam com saldo zero. Para adicionar saldo, registre uma entrada.
 
-- A rota declara o caminho e associa middlewares e controladores.
-- O middleware JWT valida o token e disponibiliza `request.user.id`.
-- O controlador trata a requisição e escolhe o status e o JSON de resposta.
-- O service executa a consulta e as regras de negócio.
-- As consultas PostgreSQL devem usar parâmetros (`$1`, `$2` etc.).
-- Rotas de dados devem limitar as consultas ao usuário autenticado.
-- A resposta da API não deve incluir `password_hash` nem o valor de `JWT_SECRET`.
+### Alterar estado do produto
 
-## Próximas etapas
+`PATCH /api/v1/products/:productId/status`
 
-- Cadastrar, consultar, editar e arquivar produtos.
-- Registrar entradas, saídas e consumo com transações PostgreSQL.
-- Consultar histórico, estoque baixo e dados do dashboard.
-- Construir as telas de materiais e movimentações.
+Envie `is_active` como booleano JSON:
+
+```json
+{
+  "is_active": false
+}
+```
+
+Use `true` para reativar. Uma solicitação válida retorna `200` com o produto atualizado. O endpoint retorna `400` para ID ou body inválido, `404` quando o produto não existe para o usuário autenticado e `409` se a reativação conflitar com outro produto ativo de mesmo nome.
+
+### Registrar entrada de estoque
+
+`POST /api/v1/products/:productId/movements`
+
+```json
+{
+  "quantity": 5,
+  "notes": "Reposição de material"
+}
+```
+
+A quantidade deve ser positiva; unidades contáveis usam inteiros, enquanto `ml` e `g` aceitam até três casas decimais. A API atualiza o produto e cria o registro de movimentação dentro de uma transação PostgreSQL.
+
+## Testar no Insomnia
+
+1. Inicie o servidor e envie `POST http://localhost:3000/api/v1/auth/login` com suas credenciais.
+2. Copie o token e configure-o como Bearer Token nas requisições privadas.
+3. Confira `GET /api/v1/me` e `GET /api/v1/products`.
+4. Cadastre um produto, depois registre uma entrada e confirme o saldo atualizado.
+5. Envie o PATCH com `is_active: false`, confira o produto inativo na listagem e depois reative-o com `true`.
+6. Teste também requisições sem token, IDs inválidos, produto de outra conta e conflito ao reativar.
+
+## Login e segurança
+
+O front-end guarda o JWT em `sessionStorage`, limitado à aba atual, e o envia como Bearer token. O middleware valida o token e disponibiliza `req.user.id`. As consultas de produtos usam esse ID para restringir o acesso à conta autenticada. As consultas SQL usam parâmetros (`$1`, `$2` etc.); respostas não devem incluir `password_hash` nem o segredo JWT.
+
+## Roadmap
+
+O estado da próxima tarefa fica em `TAREFAS.md`. Os próximos recursos planejados incluem edição de produtos, saídas/consumo de estoque, consulta do histórico e alertas de estoque baixo.
