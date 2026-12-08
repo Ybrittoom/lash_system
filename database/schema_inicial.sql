@@ -61,12 +61,11 @@ CREATE TABLE products (
     )
 );
 
--- TODO: depois de auditar e tratar nomes duplicados existentes,
--- considerar uma regra única que também inclua produtos inativos.
--- Regra atual: evita nomes repetidos entre produtos ativos do mesmo usuário.
+-- Impede nomes repetidos para o mesmo usuário, inclusive quando um produto
+-- estiver inativo. LOWER ignora maiúsculas/minúsculas e BTRIM ignora espaços
+-- no começo e no fim do nome.
 CREATE UNIQUE INDEX products_user_name_unique
-ON products (user_id, LOWER(name))
-WHERE is_active = TRUE;
+ON products (user_id, LOWER(BTRIM(name)));
 
 CREATE INDEX products_user_id_idx
 ON products (user_id);

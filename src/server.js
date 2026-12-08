@@ -73,7 +73,7 @@ app.use((error, _request, response, _next) => {
     error.constraint === "products_user_name_unique"
   ) {
     return response.status(409).json({
-      error: "Já existe um produto ativo com esse nome.",
+      error: "Já existe um produto com esse nome!",
     });
   }
 

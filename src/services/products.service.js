@@ -163,7 +163,9 @@ export async function registerEntry(userId, productId, quantity, notes = null) {
     }
 }
 
-// Registra a entrada no saldo e no histórico como uma única operação lógica.
+// TODO: implementar aqui a função do service que registra uma saída de estoque.
+// Ela deve validar o saldo, subtrair a quantidade e gravar o histórico
+// na mesma transação, seguindo o padrão usado em registerEntry.
 // Atualiza apenas o estado (ativo/inativo) do produto.
 // Esta função recebe valores simples do controller e não conhece req ou res.
 export async function updateProductStatus(userId, productId, isActive) {

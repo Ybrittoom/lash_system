@@ -1,19 +1,20 @@
 # Tarefa atual
 
-## Tornar o nome único entre produtos ativos e inativos
+## Implementar a saída de estoque no service
 
-**Estado:** a duplicata de teste foi removida, a auditoria retornou zero duplicatas e o cadastro preservado foi reativado com saldo e histórico mantidos.
+**Objetivo:** permitir baixar uma quantidade do estoque com segurança, gravando o saldo atualizado e o histórico da movimentação na mesma transação.
 
-**Onde começar:** `database/schema_inicial.sql`, no `TODO` acima de `products_user_name_unique`.
+**Comece em:** `src/services/products.service.js`, no TODO marcado próximo de `updateProductStatus`.
 
-**Objetivo:** cada usuário deve ter somente um produto por nome, mesmo se esse produto estiver inativo. Use `LOWER(BTRIM(name))` para ignorar diferenças de maiúsculas e espaços no começo/fim.
+**Nesta tarefa, implemente somente a função do service.** Controller, rota e interface ficam para tarefas posteriores.
 
-**Passos:**
+**Regras que a função deverá respeitar:**
 
-1. No `schema_inicial.sql`, altere o índice para remover `WHERE is_active = TRUE` e usar `LOWER(BTRIM(name))`.
-2. Como o banco local já existe, crie uma migração SQL separada em `database/migrations/` para substituir o índice no banco atual. Não espere que editar `schema_inicial.sql` atualize um banco já criado.
-3. Aplique a migração primeiro no banco local e confira a definição do índice no PostgreSQL.
-4. Teste que cadastrar um nome já existente, ativo ou inativo, retorna `409`; confirme que produtos com nomes diferentes continuam sendo cadastrados.
-5. Ajuste a mensagem global `409` em `src/server.js`: ela não deve dizer apenas “produto ativo”, pois a regra nova cobre todos os estados.
+1. Receber o usuário autenticado, o ID do produto, a quantidade e as observações.
+2. Validar que a quantidade é positiva e respeita as casas decimais permitidas pela unidade.
+3. Buscar e bloquear o produto do usuário com `FOR UPDATE`, para evitar duas baixas simultâneas usarem o mesmo saldo.
+4. Recusar a operação se o produto não existir, estiver inativo ou não tiver saldo suficiente.
+5. Subtrair a quantidade do saldo e inserir uma movimentação com `type = 'saida'`.
+6. Fazer o `UPDATE` e o `INSERT` na mesma transação: se qualquer etapa falhar, executar `ROLLBACK`.
 
-**Importante:** a auditoria precisa continuar sem duplicatas antes de criar o novo índice. Não apague dados como parte da migração.
+**Critério de conclusão:** revisaremos o service e depois testaremos saldo suficiente, saldo insuficiente, produto inexistente/inativo e registro do histórico.
