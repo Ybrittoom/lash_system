@@ -166,6 +166,77 @@ export async function registerEntry(userId, productId, quantity, notes = null) {
 // TODO: implementar aqui a função do service que registra uma saída de estoque.
 // Ela deve validar o saldo, subtrair a quantidade e gravar o histórico
 // na mesma transação, seguindo o padrão usado em registerEntry.
+export async function recordDeparture(userId, productId, quantity, notes = null) {
+    if (!isValidAmount(quantity) || quantity <= 0) {
+        const error = new Error("A quantidade da saida deve ser positiva e ter ate 3(tres) casas decimais.")
+        error.code = "INVALID_ENTRY_QUANTITY";
+        throw error
+    }
+
+    if (notes !== null && notes !== undefined && typeof notes !== "string") {
+        const error = new Error("As observações devem ser um texto ou null.");
+        error.code = "INVALID_ENTRY_NOTES";
+        throw error;
+    }
+
+    //reservando uma conexao porque BEGIN/COMMIT so valem pra mesma conexçao
+    const client = await pool.connect();
+    let releaseError;
+
+    try {
+        await client.query("BEGIN");
+
+        //o filtro por id e user_id impede acesso ao produto de outra conta 
+        // FOR UODATE mantem esta linha bloqueada ate confirmar ou desfazer a conexao
+
+        const productResult = await client.query(
+            `
+                SELECT id, name, unit, quantity
+                FROM products
+                WHERE id = $1
+                    AND user_id = $2
+                    AND is_active = true
+                FOR UPDATE
+            `,
+            [productId, userId]
+        );
+
+        const product = productResult.rows[0];
+
+
+        //para nn revelar se outro usuario tem esse produto , tratamos como nao encontrado 
+        if (!product) {
+            const error = new Error("Produto nao encontrado")
+            error.code = "PRODUCT_NOT_FOUND";
+            throw error
+        }
+         // O schema permite frações apenas para ml e g; unidades contáveis exigem inteiro.
+        if (!["ml", "g"].includes(product.unit) && !Number.isInteger(quantity)) {
+            const error = new Error("A quantidade deve ser inteira para esta unidade.");
+            error.code = "INVALID_ENTRY_QUANTITY";
+            throw error;
+        }
+
+        //ME AJUDA NA PARTE DE VERIFICAR SE O SALDO É SULFICIENTE, NAO SEI COMO PEGAR O VALOR QUE O USUARIO DIGITOU
+
+        const updatedProductResult = await client.query(
+            `
+                UPDATE products 
+                SET quantity = quantity - $1,
+                    update_at = NOW()
+                WHERE id = $2
+                 AND user_id = $3
+                 AND is_active = TRUE 
+                RETURNING id, name, unit, quantity
+            `,
+            [quantity, productId, userId]
+        )
+    } catch (error) {
+        
+    }
+}
+
+
 // Atualiza apenas o estado (ativo/inativo) do produto.
 // Esta função recebe valores simples do controller e não conhece req ou res.
 export async function updateProductStatus(userId, productId, isActive) {
