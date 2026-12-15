@@ -8,27 +8,27 @@
 
 ### Já realizado
 
-- Validação inicial para quantidade positiva.
-- Validação de `notes` como texto ou `null`.
-- Reserva de conexão e início da transação.
-- Busca do produto pelo ID e usuário, somente se estiver ativo, com `FOR UPDATE`.
-- Retorno de erro quando o produto não é encontrado.
-- Validação de quantidade inteira para unidades diferentes de `ml` e `g`.
+- Validação de quantidade positiva e validação de `notes`.
+- Reserva de conexão, `BEGIN`, `ROLLBACK` e liberação no `finally`.
+- Busca do produto do usuário, ativo, com `FOR UPDATE`.
+- Erro para produto não encontrado e validação de inteiro para unidades contáveis.
+- Comparação correta entre o saldo do banco (`Number(product.quantity)`) e a saída solicitada (`quantity`).
+- `UPDATE` subtrai a quantidade e usa a coluna correta `updated_at`.
 
 ### Próximos passos
 
-1. **Comparar saldo disponível e quantidade pedida.** O parâmetro `quantity` da função já é a quantidade informada pelo usuário. `product.quantity` é o saldo atual retornado pelo banco. Como `NUMERIC` costuma chegar do PostgreSQL como texto, converta o saldo para número antes da comparação. Se o saldo for menor que `quantity`, lance um erro com código próprio, como `INSUFFICIENT_STOCK`.
-2. **Corrigir a atualização do produto.** O nome da coluna é `updated_at`, não `update_at`. Subtraia `quantity` do saldo. Para segurança extra, a condição do `UPDATE` também pode exigir `quantity >= $1`.
-3. **Registrar o histórico da saída.** Insira em `stock_movements` com `type = 'saida'`, usando o usuário, produto, quantidade e observações.
-4. **Concluir a transação.** Faça `COMMIT` somente depois do `UPDATE` e do `INSERT`, e retorne o produto atualizado junto com a movimentação.
-5. **Tratar erros e liberar a conexão.** O `catch` não pode ficar vazio: copie o padrão de `registerEntry`, faça `ROLLBACK` e relance o erro. Use `finally` para sempre liberar a conexão com `client.release(releaseError)`.
-6. **Ajustar os códigos de validação.** Os códigos atuais dizem `INVALID_ENTRY_*`, mas esta função trata saída. Use códigos próprios para saída ou movimentação e mantenha os nomes consistentes.
-7. Quando completar a função, remova o TODO e o comentário provisório `ME AJUDA...`.
+1. Corrigir o código de erro `INSULFICIENT_STOCK` para `INSUFFICIENT_STOCK` e ajustar a mensagem escrita incorretamente.
+2. Trocar os códigos `INVALID_ENTRY_QUANTITY` e `INVALID_ENTRY_NOTES` por códigos coerentes com saída, como `INVALID_EXIT_QUANTITY` e `INVALID_EXIT_NOTES`.
+3. Depois do `UPDATE`, inserir a movimentação em `stock_movements` com `type = 'saida'`, incluindo `user_id`, `product_id`, `quantity` e `notes`.
+4. Fazer `COMMIT` somente depois de `UPDATE` e `INSERT` concluírem. Se o `INSERT` falhar, o `ROLLBACK` precisa desfazer também a alteração do saldo.
+5. Retornar os dados corretos: `product` deve ser `updatedProductResult.rows[0]`; `movement` deve ser a linha retornada pelo `INSERT`. Remover o nome provisório `sla`.
+6. Opcional como proteção adicional: incluir `AND quantity >= $1` no `UPDATE`, além da checagem em JavaScript.
+7. Quando concluir, remover o TODO e o comentário provisório `ME AJUDA...`.
 
 ### Conferência depois de concluir o service
 
-- Saída válida com saldo suficiente: saldo diminui e histórico registra `saida`.
-- Quantidade maior que o saldo: erro e saldo/histórico permanecem sem alteração.
+- Saída válida: saldo diminui e histórico registra `saida`.
+- Saída maior que o saldo: erro e nenhuma alteração persistida.
 - Produto inexistente, de outro usuário ou inativo: erro sem alteração.
 - Unidade contável com quantidade fracionada: erro sem alteração.
-- Qualquer falha durante a transação: `ROLLBACK` e conexão liberada.
+- Falha ao gravar histórico: `ROLLBACK` desfaz a alteração do saldo e a conexão é liberada.

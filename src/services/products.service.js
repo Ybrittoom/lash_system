@@ -218,12 +218,19 @@ export async function recordDeparture(userId, productId, quantity, notes = null)
         }
 
         //ME AJUDA NA PARTE DE VERIFICAR SE O SALDO É SULFICIENTE, NAO SEI COMO PEGAR O VALOR QUE O USUARIO DIGITOU
+        const currentStock = Number(product.quantity);
+        
+        if(currentStock < quantity) {
+            const error = new Error("Saldo insulficiente para essa saida")
+            error.code = "INSULFICIENT_STOCK"
+            throw error
+        }
 
         const updatedProductResult = await client.query(
             `
                 UPDATE products 
                 SET quantity = quantity - $1,
-                    update_at = NOW()
+                    updated_at = NOW()
                 WHERE id = $2
                  AND user_id = $3
                  AND is_active = TRUE 
@@ -231,8 +238,28 @@ export async function recordDeparture(userId, productId, quantity, notes = null)
             `,
             [quantity, productId, userId]
         )
+
+        //confirmar depois que tudo for concluido
+        await client.query("COMMIT");
+
+        return {
+            movement: updatedProductResult.rows[0],
+            sla: productResult.rows[0]
+        }
     } catch (error) {
-        
+        // Qualquer erro antes do COMMIT desfaz as mudanças desta transação.
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            // Se não conseguimos desfazer, evitamos devolver uma conexão em estado incerto ao pool.
+            releaseError = rollbackError;
+            console.error("Falha ao desfazer a transação de entrada:", rollbackError.message);
+        }
+
+        throw error;
+    } finally {
+        //liberando a conexao
+        client.release(releaseError)
     }
 }
 
