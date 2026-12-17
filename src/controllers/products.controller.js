@@ -3,8 +3,11 @@ import {
     registerProduct,
     registerEntry,
     updateProductStatus,
+    recordDeparture
 } from "../services/products.service.js";
 import { isValidAmount } from "../utils/validator.utils.js";
+import { isValidPostgresBigIntId } from "../utils/isValidPostgresBigIntId.js";
+import { isJsonObject } from "../utils/isJsonObject.js";
 
 export async function getProducts(req, res, next) {
     try {
@@ -188,6 +191,63 @@ export async function postEntry(req, res, next) {
         return next(error);
     }
 
+}
+
+
+export async function postDeparture(req, res, next) {
+    try {
+        // o middleware JWT fornece o usuario; o ID do produto vem do parametro da rotaa
+        const userId = req.user.id;
+        const productId = req.params.productId;
+
+        if(!isValidPostgresBigIntId(productId)) {
+            return res.status(400).json({
+                error: "productId deve ser um inteiro positivo valido!"
+            })
+        }
+        
+        //o endpoit espera um JSON, ano um arrey, null ou outro tipo
+        if(!isJsonObject(req.body)) {
+            return res.status(400).json({
+                error: "O corpo da requisiçao deve ser um objeto JSON",
+            })
+        }
+
+        //extrai os campos antes de validar para que quantity ja exista nesta etapa
+        const {quantity, notes} = req.body;
+
+        if(!isValidAmount(quantity) || quantity <= 0) {
+            return res.status(400).json({
+                error: "quantity deve ser um numero positivo com ate tres casas decimais"
+            })
+        }
+
+        // notes é opcional; quando vier, precisa ser texto. O service também confere isso.
+        if (notes !== undefined && notes !== null && typeof notes !== "string") {
+            return res.status(400).json({
+                error: "notes deve ser um texto ou null.",
+            });
+        }
+
+        const departure = await recordDeparture(userId, productId, quantity, notes)
+        
+        return res.status(201).json({departure})
+
+    } catch (error) {
+        if(error.code === "PRODUCT_NOT_FOUND") {
+            return res.status(404).json({ error: error.message })
+        }
+
+        if (error.code === "INVALID_EXIT_QUANTITY" || error.code === "INVALID_EXIT_NOTES"){
+            return res.status(400).json({ error: error.message })
+        }
+
+        if(error.code === "INSUFFICIENT_STOCK") {
+            return res.status(409).json({ error: error.message})
+        }
+
+        return next(error);
+    }
 }
 
 export async function patchProductStatus(req, res, next) {

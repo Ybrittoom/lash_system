@@ -163,19 +163,17 @@ export async function registerEntry(userId, productId, quantity, notes = null) {
     }
 }
 
-// TODO: implementar aqui a função do service que registra uma saída de estoque.
-// Ela deve validar o saldo, subtrair a quantidade e gravar o histórico
-// na mesma transação, seguindo o padrão usado em registerEntry.
+// Registra a saída no saldo e no histórico em uma única transação.
 export async function recordDeparture(userId, productId, quantity, notes = null) {
     if (!isValidAmount(quantity) || quantity <= 0) {
         const error = new Error("A quantidade da saida deve ser positiva e ter ate 3(tres) casas decimais.")
-        error.code = "INVALID_ENTRY_QUANTITY";
+        error.code = "INVALID_EXIT_QUANTITY";
         throw error
     }
 
     if (notes !== null && notes !== undefined && typeof notes !== "string") {
         const error = new Error("As observações devem ser um texto ou null.");
-        error.code = "INVALID_ENTRY_NOTES";
+        error.code = "INVALID_EXIT_NOTES";
         throw error;
     }
 
@@ -213,16 +211,15 @@ export async function recordDeparture(userId, productId, quantity, notes = null)
          // O schema permite frações apenas para ml e g; unidades contáveis exigem inteiro.
         if (!["ml", "g"].includes(product.unit) && !Number.isInteger(quantity)) {
             const error = new Error("A quantidade deve ser inteira para esta unidade.");
-            error.code = "INVALID_ENTRY_QUANTITY";
+            error.code = "INVALID_EXIT_QUANTITY";
             throw error;
         }
 
-        //ME AJUDA NA PARTE DE VERIFICAR SE O SALDO É SULFICIENTE, NAO SEI COMO PEGAR O VALOR QUE O USUARIO DIGITOU
         const currentStock = Number(product.quantity);
         
         if(currentStock < quantity) {
-            const error = new Error("Saldo insulficiente para essa saida")
-            error.code = "INSULFICIENT_STOCK"
+            const error = new Error("Saldo insuficiente para essa saida")
+            error.code = "INSUFFICIENT_STOCK"
             throw error
         }
 
@@ -234,17 +231,36 @@ export async function recordDeparture(userId, productId, quantity, notes = null)
                 WHERE id = $2
                  AND user_id = $3
                  AND is_active = TRUE 
+                 AND quantity >= $1
                 RETURNING id, name, unit, quantity
             `,
             [quantity, productId, userId]
+        )
+
+        // gravar o historico junto com o saldo . lembrando que o tipo fica fixo porque esta rota 
+        // é apenas para saida; o cliente nao pode transforma-la em uma entrada
+        const movementResult = await client.query(
+            `
+                INSERT INTO stock_movements (
+                    user_id,
+                    product_id,
+                    type,
+                    quantity,
+                    notes
+                ) VALUES ($1, $2, 'saida', $3, $4)
+                 RETURNING id, user_id, product_id, type, quantity, notes, created_at
+            `,
+            [
+                userId, productId, quantity, notes ?? null
+            ]
         )
 
         //confirmar depois que tudo for concluido
         await client.query("COMMIT");
 
         return {
-            movement: updatedProductResult.rows[0],
-            sla: productResult.rows[0]
+            movement: movementResult.rows[0],
+            product: updatedProductResult.rows[0]
         }
     } catch (error) {
         // Qualquer erro antes do COMMIT desfaz as mudanças desta transação.

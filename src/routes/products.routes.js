@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticateToken } from "../middleware/auth.middleware.js";
-import { getProducts, postProducts, postEntry, patchProductStatus } from "../controllers/products.controller.js";
+import { getProducts, postProducts, postEntry, patchProductStatus, postDeparture } from "../controllers/products.controller.js";
 
 const router = Router();
 
@@ -13,5 +13,7 @@ router.patch("/products/:productId/status", authenticateToken, patchProductStatu
 //SEÇAO DE ESTOQUE(ENTRADA/ SAIDA)
 //===============
 router.post("/products/:productId/movements", authenticateToken, postEntry);
+
+router.post("/products/:productId/departures", authenticateToken, postDeparture);
 
 export default router;
