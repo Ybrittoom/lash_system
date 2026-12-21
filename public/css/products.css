@@ -1607,6 +1607,13 @@ select:focus-visible {
   margin-top: 22px;
 }
 
+/* Em telas largas, os três formulários de produto e estoque ficam lado a lado. */
+@media (min-width: 1180px) {
+  .product-actions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .product-actions-grid .panel {
   padding-bottom: 22px;
 }

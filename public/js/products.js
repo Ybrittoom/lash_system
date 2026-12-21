@@ -231,6 +231,43 @@ entryForm.addEventListener("submit", async (event) => {
   }
 });
 
+// ROTEIRO PARA VOCÊ IMPLEMENTAR A SAÍDA DE ESTOQUE NESTE ARQUIVO.
+// A estrutura HTML já está em src/view/products.html; esta lógica ainda não foi escrita.
+
+// ETAPA 1 — Selecionar os elementos do formulário de saída.
+// 1.1 Crie referências para #departure-form, #departure-product,
+//     #departure-quantity, #departure-notes, #departure-feedback e #departure-submit.
+// 1.2 Mantenha nomes de variáveis diferentes das referências do formulário de entrada.
+
+// ETAPA 2 — Preencher o seletor com produtos ativos.
+// 2.1 Dentro de renderProducts(), guarde o ID atualmente selecionado na saída.
+// 2.2 Limpe as opções antigas e recrie a opção inicial "Escolha um produto ativo".
+// 2.3 Adicione somente produtos com is_active === true.
+// 2.4 Mostre nome, saldo e unidade em cada opção para ajudar a escolher o item.
+// 2.5 Restaure a seleção anterior se aquele produto ainda estiver disponível.
+
+// ETAPA 3 — Preparar o envio do formulário.
+// 3.1 Adicione um listener de submit em departureForm e chame preventDefault().
+// 3.2 Esconda a mensagem anterior e desative departureSubmit para evitar envio duplo.
+// 3.3 Leia o productId do seletor, converta a quantidade para Number e limpe notes.
+// 3.4 Converta observação vazia para null, como o formulário de entrada já faz.
+
+// ETAPA 4 — Chamar a API de saída.
+// 4.1 Use requestJson() para reaproveitar o Bearer token e o tratamento de erros.
+// 4.2 Monte a URL /api/v1/products/{productId}/departures, codificando productId.
+// 4.3 Envie method: "POST" e JSON.stringify({ quantity, notes }).
+
+// ETAPA 5 — Tratar sucesso e falha.
+// 5.1 No sucesso, limpe o formulário, mostre confirmação e chame loadProducts().
+// 5.2 No catch, mostre error.message em departureFeedback; isso inclui o 409 de saldo insuficiente.
+// 5.3 No finally, reative departureSubmit mesmo quando a API retornar erro.
+
+// ETAPA 6 — Ajustar a quantidade conforme a unidade selecionada.
+// 6.1 Adicione um listener de change em departureProductSelect.
+// 6.2 Localize o produto selecionado dentro da lista products.
+// 6.3 Reutilize updateQuantityStep(product.unit, departureQuantityInput),
+//     permitindo frações para ml/g e inteiros para as demais unidades.
+
 searchInput.addEventListener("input", renderProducts);
 statusFilter.addEventListener("change", renderProducts);
 

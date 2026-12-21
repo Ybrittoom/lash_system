@@ -147,6 +147,45 @@
               <button class="secondary-button" id="entry-submit" type="submit">Registrar entrada</button>
             </form>
           </section>
+
+          <section class="panel departure-panel" id="departures" aria-labelledby="departure-heading">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow">BAIXA DE ESTOQUE</p>
+                <h2 id="departure-heading">Registrar saída</h2>
+              </div>
+            </div>
+            <form class="dashboard-form" id="departure-form">
+              <p class="form-feedback" id="departure-feedback" role="status" aria-live="polite" hidden></p>
+
+              <label for="departure-product">Produto</label>
+              <select id="departure-product" name="product_id" required>
+                <option value="" selected>Escolha um produto ativo</option>
+              </select>
+
+              <div class="form-row">
+                <div>
+                  <label for="departure-quantity">Quantidade que saiu</label>
+                  <input
+                    id="departure-quantity"
+                    name="quantity"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                    placeholder="Ex.: 1"
+                  />
+                </div>
+                <div>
+                  <label for="departure-notes">Observação</label>
+                  <input id="departure-notes" name="notes" type="text" placeholder="Opcional" />
+                </div>
+              </div>
+
+              <p class="form-hint">A quantidade retirada não pode ultrapassar o saldo disponível.</p>
+              <button class="primary-button" id="departure-submit" type="submit">Registrar saída</button>
+            </form>
+          </section>
         </div>
 
         <footer class="page-footer">
