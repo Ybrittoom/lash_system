@@ -148,6 +148,12 @@
             </form>
           </section>
 
+          <!-- =========================================================
+               SAÍDA DE ESTOQUE
+               IDs usados pelo JavaScript em public/js/products.js:
+               departure-form, departure-product, departure-quantity,
+               departure-notes, departure-feedback e departure-submit.
+               ========================================================= -->
           <section class="panel departure-panel" id="departures" aria-labelledby="departure-heading">
             <div class="panel-heading compact-heading">
               <div>
@@ -156,8 +162,10 @@
               </div>
             </div>
             <form class="dashboard-form" id="departure-form">
+              <!-- Mostra mensagens de sucesso ou erro da saída. -->
               <p class="form-feedback" id="departure-feedback" role="status" aria-live="polite" hidden></p>
 
+              <!-- Produto ativo que terá o saldo reduzido. -->
               <label for="departure-product">Produto</label>
               <select id="departure-product" name="product_id" required>
                 <option value="" selected>Escolha um produto ativo</option>
@@ -165,6 +173,7 @@
 
               <div class="form-row">
                 <div>
+                  <!-- A unidade do produto define se a quantidade aceita frações. -->
                   <label for="departure-quantity">Quantidade que saiu</label>
                   <input
                     id="departure-quantity"
@@ -177,12 +186,14 @@
                   />
                 </div>
                 <div>
+                  <!-- Observação opcional que será guardada no histórico. -->
                   <label for="departure-notes">Observação</label>
                   <input id="departure-notes" name="notes" type="text" placeholder="Opcional" />
                 </div>
               </div>
 
               <p class="form-hint">A quantidade retirada não pode ultrapassar o saldo disponível.</p>
+              <!-- Envia a saída quando o formulário for conectado pelo JavaScript. -->
               <button class="primary-button" id="departure-submit" type="submit">Registrar saída</button>
             </form>
           </section>
