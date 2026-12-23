@@ -3,11 +3,13 @@ import {
     registerProduct,
     registerEntry,
     updateProductStatus,
-    recordDeparture
+    recordDeparture,
+    listProductMovements
 } from "../services/products.service.js";
 import { isValidAmount } from "../utils/validator.utils.js";
 import { isValidPostgresBigIntId } from "../utils/isValidPostgresBigIntId.js";
 import { isJsonObject } from "../utils/isJsonObject.js";
+
 
 export async function getProducts(req, res, next) {
     try {
@@ -22,6 +24,29 @@ export async function getProducts(req, res, next) {
         return next(error)
     }
 }
+
+// getProductMovements para buscar o histórico do produto autenticado.
+// Use listProductMovements do service e valide productId com o utilitário existente.
+export async function getProductMovements(req, res, next) {
+    try {
+        const userId = req.user.id//pegando o ID do usuario
+        const productId = req.params.productId; // ID do produto definido no caminho da rota.
+
+        if(!isValidPostgresBigIntId(productId)) {//validaçao
+            return res.status(400).json({
+                error: "productId deve ser um inteiro positivo valido!"
+            })
+        }
+        //chamando a funçao do service 
+        const movements = await listProductMovements(userId, productId)
+
+        return res.status(200).json({ movements })
+
+    } catch (error) {
+        return next(error)
+    }
+}
+
 
 export async function postProducts(req, res, next) {
     try {
@@ -206,7 +231,7 @@ export async function postDeparture(req, res, next) {
             })
         }
         
-        //o endpoit espera um JSON, ano um arrey, null ou outro tipo
+        //o endpoit espera um JSON, nao um arrey, null ou outro tipo
         if(!isJsonObject(req.body)) {
             return res.status(400).json({
                 error: "O corpo da requisiçao deve ser um objeto JSON",

@@ -308,3 +308,33 @@ export async function updateProductStatus(userId, productId, isActive) {
     return result.rows[0] ?? null;
 }
 
+// listProductMovements(userId, productId) para consultar
+// o histórico de entradas e saídas do produto em ordem mais recente primeiro.
+export async function listProductMovements(userId, productId) {
+    const result = await pool.query(
+        `
+        SELECT 
+            id,
+            user_id,
+            product_id,
+            type,
+            quantity,
+            notes,
+            created_at
+        FROM stock_movements 
+        WHERE user_id = $1
+        AND product_id = $2
+        ORDER BY created_at
+        DESC, id DESC
+        `,
+        [
+            userId,
+            productId
+        ]
+    )
+
+    return result.rows//retorna a linha inteira ao invez da primeira movimentaçao
+                        // igual o row[0]
+
+    
+}

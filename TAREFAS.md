@@ -1,17 +1,23 @@
 # Tarefa atual
 
-## Implementar o JavaScript do formulário de saída
+## Distinguir produto inexistente de produto sem histórico
 
-**Arquivo:** `public/js/products.js`  
-**Ponto de início:** roteiro comentado `ETAPA 1 — Selecionar os elementos do formulário de saída`.
+**Arquivos:** `src/services/products.service.js` e `src/controllers/products.controller.js`.
 
-O formulário e os estilos já existem. Implemente uma etapa por vez, seguindo os comentários no arquivo:
+Hoje, um ID numérico que não existe (por exemplo `100`) retorna `200` com `movements: []`. A lista vazia deve representar um produto existente sem movimentações. Para um produto inexistente ou de outro usuário, o endpoint deve retornar `404`.
 
-1. Capturar os elementos HTML do formulário de saída.
-2. Popular o seletor somente com produtos ativos e preservar a seleção durante atualizações.
-3. Ler os campos e enviar o formulário.
-4. Chamar `POST /api/v1/products/{productId}/departures` usando `requestJson()`.
-5. Mostrar sucesso/erro, atualizar a lista e reativar o botão.
-6. Ajustar `min` e `step` de acordo com a unidade.
+### Próximos passos
 
-Os testes da API já foram concluídos. Não altere o fluxo do formulário de entrada enquanto implementa esta tarefa.
+1. No service, verificar se o produto pertence ao usuário antes de buscar seu histórico; reutilize um erro de produto não encontrado ou crie um código claro.
+2. No controller, mapear esse erro para `404`.
+3. Confirmar que um produto existente sem movimentações continua retornando `200` com `movements: []`.
+4. Se houver uma segunda conta de teste, confirmar que não é possível consultar o histórico de um produto dela.
+5. Atualizar o README com a rota GET do histórico.
+
+### Testes já realizados
+
+- [x] Produto com histórico: `200` e lista de movimentações.
+- [x] Produto sem histórico: `200` e `movements: []`.
+- [x] ID malformado (`abc`): `400`.
+- [ ] ID numérico inexistente (`100`): deve ser `404`.
+- [ ] Isolamento com produto de outra conta, se disponível.
