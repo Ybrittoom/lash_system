@@ -43,6 +43,11 @@ export async function getProductMovements(req, res, next) {
         return res.status(200).json({ movements })
 
     } catch (error) {
+        // O service trata produto inexistente e produto de outra conta do mesmo modo.
+        if (error.code === "PRODUCT_NOT_FOUND") {
+            return res.status(404).json({ error: error.message });
+        }
+
         return next(error)
     }
 }

@@ -34,6 +34,11 @@ app.get("/products", (_request, response) => {
   response.sendFile(path.join(viewDirectory, "products.html"));
 });
 
+// Pagina dedicada ao historico e as operacoes de movimentacao de estoque.
+app.get("/movements", (_request, response) => {
+  response.sendFile(path.join(viewDirectory, "movements.html"));
+});
+
 //ROTAS DE APIs
 //=================================
 app.use("/api/v1/auth", authRoutes);

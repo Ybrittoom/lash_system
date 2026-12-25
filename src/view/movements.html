@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171613" />
+    <meta name="description" content="Registre saídas e consulte o histórico de movimentações do estoque." />
+    <title>Movimentações | Lash Systema</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/products.css" />
+    <link rel="stylesheet" href="/css/movements.css" />
+    <script type="module" src="/js/movements.js"></script>
+  </head>
+  <body class="products-page movements-page">
+    <main class="products-main">
+      <header class="products-header">
+        <a class="products-brand" href="/products" aria-label="Lash Systema — produtos">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M8 25c8-11 24-11 32 0-8 10-24 10-32 0Z" />
+              <path d="M24 19v12M17.4 20.2l-2.6-5M30.6 20.2l2.6-5M12.6 23l-4-3M35.4 23l4-3" />
+              <circle cx="24" cy="25" r="4.2" />
+            </svg>
+          </span>
+          <span class="brand-name">lash <strong>systema</strong></span>
+        </a>
+        <nav class="page-navigation" aria-label="Navegação principal">
+          <a href="/products">Produtos</a>
+          <a class="is-active" href="/movements" aria-current="page">Movimentações</a>
+        </nav>
+      </header>
+
+      <div class="products-content movements-content">
+        <section class="movements-intro">
+          <div>
+            <p class="eyebrow">CONTROLE DE ESTOQUE</p>
+            <h1>Movimentações</h1>
+            <p>Registre o consumo de materiais e acompanhe entradas e saídas por produto.</p>
+          </div>
+          <a class="movement-back-link" href="/products">Voltar aos produtos <span aria-hidden="true">→</span></a>
+        </section>
+
+        <div class="movements-layout">
+          <div class="movement-forms-grid">
+          <section class="panel movement-form-panel" aria-labelledby="departure-heading">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow">BAIXA DE ESTOQUE</p>
+                <h2 id="departure-heading">Registrar saída</h2>
+                <p class="panel-subtitle">Use para registrar material consumido ou retirado do estoque.</p>
+              </div>
+            </div>
+
+            <form class="dashboard-form" id="departure-form">
+              <p class="form-feedback" id="departure-feedback" role="status" aria-live="polite" hidden></p>
+
+              <label for="departure-product">Produto</label>
+              <select id="departure-product" name="product_id" required>
+                <option value="" selected>Carregando produtos...</option>
+              </select>
+
+              <label for="departure-quantity">Quantidade que saiu</label>
+              <input id="departure-quantity" name="quantity" type="number" min="1" step="1" required placeholder="Ex.: 1" />
+
+              <label for="departure-notes">Observação <span class="optional-label">(opcional)</span></label>
+              <textarea id="departure-notes" name="notes" rows="3" maxlength="1000" placeholder="Ex.: Uso no atendimento"></textarea>
+
+              <p class="form-hint">A quantidade não pode ultrapassar o saldo disponível. A saída atualiza o saldo e o histórico juntos.</p>
+              <button class="primary-button" id="departure-submit" type="submit">Registrar saída</button>
+            </form>
+          </section>
+          <section class="panel movement-form-panel entry-form-panel" aria-labelledby="entry-heading">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow">REPOSIÇÃO DE ESTOQUE</p>
+                <h2 id="entry-heading">Registrar entrada</h2>
+                <p class="panel-subtitle">Adicione ao saldo materiais que chegaram ou foram repostos.</p>
+              </div>
+            </div>
+
+            <form class="dashboard-form" id="entry-form">
+              <p class="form-feedback" id="entry-feedback" role="status" aria-live="polite" hidden></p>
+
+              <label for="entry-product">Produto</label>
+              <select id="entry-product" name="product_id" required>
+                <option value="" selected>Carregando produtos...</option>
+              </select>
+
+              <label for="entry-quantity">Quantidade que entrou</label>
+              <input id="entry-quantity" name="quantity" type="number" min="1" step="1" required placeholder="Ex.: 5" />
+
+              <label for="entry-notes">Observação <span class="optional-label">(opcional)</span></label>
+              <textarea id="entry-notes" name="notes" rows="3" maxlength="1000" placeholder="Ex.: Reposição de material"></textarea>
+
+              <p class="form-hint">A entrada atualiza o saldo e cria o registro no histórico juntos.</p>
+              <button class="secondary-button" id="entry-submit" type="submit">Registrar entrada</button>
+            </form>
+          </section>
+          </div>
+
+          <section class="panel movement-history-panel" aria-labelledby="history-heading">
+            <div class="panel-heading compact-heading history-heading">
+              <div>
+                <p class="eyebrow">HISTÓRICO</p>
+                <h2 id="history-heading">Movimentações do produto</h2>
+                <p class="panel-subtitle">Escolha um produto para consultar as entradas e saídas.</p>
+              </div>
+              <button class="small-action history-refresh" id="history-refresh" type="button">
+                <span aria-hidden="true">↻</span><span>Atualizar</span>
+              </button>
+            </div>
+
+            <div class="history-toolbar">
+              <label for="history-product">Produto</label>
+              <select id="history-product">
+                <option value="" selected>Escolha um produto</option>
+              </select>
+              <label for="history-type">Tipo</label>
+              <select id="history-type">
+                <option value="all">Todos</option>
+                <option value="entrada">Entradas</option>
+                <option value="saida">Saídas</option>
+              </select>
+            </div>
+
+            <p class="form-feedback history-feedback" id="history-feedback" role="status" aria-live="polite" hidden></p>
+            <div class="table-scroll history-table-scroll">
+              <table class="product-table movement-table">
+                <thead>
+                  <tr>
+                    <th scope="col">DATA</th>
+                    <th scope="col">TIPO</th>
+                    <th scope="col">QUANTIDADE</th>
+                    <th scope="col">OBSERVAÇÃO</th>
+                  </tr>
+                </thead>
+                <tbody id="movement-table-body">
+                  <tr><td colspan="4">Escolha um produto para ver o histórico.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <footer class="table-footer">
+              <span id="movement-list-count" aria-live="polite">Selecione um produto.</span>
+            </footer>
+          </section>
+        </div>
+
+        <footer class="page-footer">
+          <span>LASHSYSTEMA</span>
+          <span>Organização que acompanha o seu talento</span>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

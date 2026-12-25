@@ -4,27 +4,15 @@ const productsEndpoint = "/api/v1/products";
 
 const tableBody = document.querySelector("#products-table-body");
 const productForm = document.querySelector("#product-form");
-const entryForm = document.querySelector("#entry-form");
-const productSelect = document.querySelector("#entry-product");
 const searchInput = document.querySelector("#product-search");
 const statusFilter = document.querySelector("#product-status-filter");
 const productFeedback = document.querySelector("#product-feedback");
 // Área de mensagens da tabela para ações e carregamento de produtos.
 const statusFeedback = document.querySelector("#status-feedback");
-const entryFeedback = document.querySelector("#entry-feedback");
 const productsListCount = document.querySelector("#products-list-count");
 const productSubmit = document.querySelector("#product-submit");
-const entrySubmit = document.querySelector("#entry-submit");
 const unitSelect = document.querySelector("#product-unit");
 const minimumInput = document.querySelector("#minimum-quantity");
-const entryQuantityInput = document.querySelector("#entry-quantity");
-// ETAPA 1 — Elementos do formulário de saída de estoque.
-const departureForm = document.querySelector("#departure-form");
-const departureProductSelect = document.querySelector("#departure-product");
-const departureQuantityInput = document.querySelector("#departure-quantity");
-const departureNotesInput = document.querySelector("#departure-notes");
-const departureFeedback = document.querySelector("#departure-feedback");
-const departureSubmit = document.querySelector("#departure-submit");
 const token = sessionStorage.getItem(tokenStorageKey);
 
 // Cópia em memória dos produtos: a busca e o filtro são aplicados nesta lista.
@@ -162,27 +150,6 @@ function renderProducts() {
     tableBody.append(row);
   }
 
-  // O ID fica ligado ao option, enquanto a pessoa escolhe pelo nome do produto.
-  const selectedId = productSelect.value;
-  productSelect.replaceChildren(new Option("Escolha um produto", ""));
-  for (const product of products.filter((item) => item.is_active)) {
-    productSelect.add(new Option(`${product.name} — ${formatAmount(product.quantity)} ${product.unit}`, product.id));
-  }
-  if (products.some((product) => String(product.id) === selectedId)) {
-    productSelect.value = selectedId;
-  }
-
-  // ETAPA 2 — Recria as opções da saída só com produtos ativos, preservando a seleção.
-  const selectedDepartureId = departureProductSelect.value;
-  const activeProducts = products.filter((product) => product.is_active === true);
-  departureProductSelect.replaceChildren(new Option("Escolha um produto ativo", ""));
-  for (const product of activeProducts) {
-    departureProductSelect.add(new Option(`${product.name} — ${formatAmount(product.quantity)} ${product.unit}`, product.id));
-  }
-  // Se o produto foi desativado, a saída volta para a opção inicial.
-  if (activeProducts.some((product) => String(product.id) === selectedDepartureId)) {
-    departureProductSelect.value = selectedDepartureId;
-  }
 }
 
 async function loadProducts() {
@@ -224,66 +191,6 @@ productForm.addEventListener("submit", async (event) => {
   } finally {
     productSubmit.disabled = false;
   }
-});
-
-entryForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  entryFeedback.hidden = true;
-  entrySubmit.disabled = true;
-
-  const productId = productSelect.value;
-  const quantity = Number(document.querySelector("#entry-quantity").value);
-  const notes = document.querySelector("#entry-notes").value.trim();
-
-  try {
-    await requestJson(`${productsEndpoint}/${encodeURIComponent(productId)}/movements`, {
-      method: "POST",
-      body: JSON.stringify({ quantity, notes: notes || null }),
-    });
-    entryForm.reset();
-    showFeedback(entryFeedback, "Entrada registrada e saldo atualizado.");
-    await loadProducts();
-  } catch (error) {
-    showFeedback(entryFeedback, error.message, true);
-  } finally {
-    entrySubmit.disabled = false;
-  }
-});
-
-// ETAPA 3 — Envio do formulário de saída.
-departureForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  departureFeedback.hidden = true;
-  // Evita envio duplo enquanto o servidor processa a saída.
-  departureSubmit.disabled = true;
-
-  const productId = departureProductSelect.value;
-  const quantity = Number(departureQuantityInput.value);
-  const notes = departureNotesInput.value.trim() || null;
-
-  try {
-    // ETAPA 4 — requestJson acrescenta o Bearer token e trata os erros HTTP.
-    await requestJson(`${productsEndpoint}/${encodeURIComponent(productId)}/departures`, {
-      method: "POST",
-      body: JSON.stringify({ quantity, notes }),
-    });
-
-    // ETAPA 5 — Sucesso: limpa, confirma e busca o saldo atualizado.
-    departureForm.reset();
-    showFeedback(departureFeedback, "Saída registrada e saldo atualizado.");
-    await loadProducts();
-  } catch (error) {
-    // Inclui o 409 da API quando o saldo for insuficiente.
-    showFeedback(departureFeedback, error.message, true);
-  } finally {
-    departureSubmit.disabled = false;
-  }
-});
-
-// ETAPA 6 — Permite frações para ml/g e somente inteiros para as demais unidades.
-departureProductSelect.addEventListener("change", () => {
-  const selectedProduct = products.find((product) => String(product.id) === departureProductSelect.value);
-  if (selectedProduct) updateQuantityStep(selectedProduct.unit, departureQuantityInput);
 });
 
 searchInput.addEventListener("input", renderProducts);
@@ -341,7 +248,3 @@ function updateQuantityStep(unit, input) {
 }
 
 unitSelect.addEventListener("change", () => updateQuantityStep(unitSelect.value, minimumInput));
-productSelect.addEventListener("change", () => {
-  const selectedProduct = products.find((product) => String(product.id) === productSelect.value);
-  if (selectedProduct) updateQuantityStep(selectedProduct.unit, entryQuantityInput);
-});

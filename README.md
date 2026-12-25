@@ -88,6 +88,7 @@ No PowerShell, se a política bloquear `npm.ps1`, use `npm.cmd run dev`. Para in
 |---|---|---|
 | `GET` | `/` ou `/login` | Login |
 | `GET` | `/products` | Catálogo de produtos |
+| `GET` | `/movements` | Registro de entradas e saídas e histórico do estoque |
 
 ## Rotas da API
 
@@ -101,6 +102,8 @@ As rotas marcadas como privadas precisam do header `Authorization: Bearer <token
 | `POST` | `/api/v1/products` | JWT | Cadastra produto com saldo zero. |
 | `PATCH` | `/api/v1/products/:productId/status` | JWT | Ativa ou desativa um produto do usuário. |
 | `POST` | `/api/v1/products/:productId/movements` | JWT | Registra entrada de estoque. |
+| `GET` | `/api/v1/products/:productId/movements` | JWT | Lista o historico de movimentacoes do produto. |
+| `POST` | `/api/v1/products/:productId/departures` | JWT | Registra saida ou consumo de estoque. |
 | `GET` | `/api/health` | Público | Confere se a API consulta o PostgreSQL. |
 
 ### Login
@@ -165,6 +168,29 @@ Use `true` para reativar. Uma solicitação válida retorna `200` com o produto 
 ```
 
 A quantidade deve ser positiva; unidades contáveis usam inteiros, enquanto `ml` e `g` aceitam até três casas decimais. A API atualiza o produto e cria o registro de movimentação dentro de uma transação PostgreSQL.
+
+### Consultar historico de movimentacoes
+
+`GET /api/v1/products/:productId/movements`
+
+A resposta tem o formato `{ "movements": [...] }`. Um produto existente sem movimentacoes retorna `200` com uma lista vazia. Um ID invalido retorna `400`; produto inexistente ou pertencente a outra conta retorna `404`.
+
+### Registrar saida ou consumo de estoque
+
+`POST /api/v1/products/:productId/departures`
+
+Envie o ID do produto no caminho da URL e a quantidade no body. `notes` e opcional:
+
+```json
+{
+  "quantity": 1,
+  "notes": "Uso no atendimento"
+}
+```
+
+A quantidade deve ser positiva. Unidades contaveis exigem numeros inteiros; `ml` e `g` aceitam ate tres casas decimais. A API reduz o saldo e registra a movimentacao como `saida` dentro da mesma transacao. Em sucesso, retorna `201` com `{ "departure": { "movement": ..., "product": ... } }`.
+
+Erros esperados: `400` para ID, body ou quantidade invalidos; `404` quando o produto nao existe para o usuario autenticado ou esta inativo; `409` quando o saldo nao e suficiente para a saida.
 
 ## Testar no Insomnia
 

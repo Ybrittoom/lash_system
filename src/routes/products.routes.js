@@ -12,6 +12,7 @@ router.get("/products/:productId/movements", authenticateToken, getProductMoveme
 router.post("/products", authenticateToken, postProducts)
 
 router.patch("/products/:productId/status", authenticateToken, patchProductStatus)
+// TODO: Add PATCH /products/:productId to edit name, category, unit and minimum_quantity.
 //===============
 //SEÇAO DE ESTOQUE(ENTRADA/ SAIDA)
 //===============

@@ -1406,6 +1406,56 @@ select:focus-visible {
   }
 }
 
+/* Navegacao compartilhada pelas paginas de produtos e movimentacoes. */
+.page-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-navigation a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #716b5e;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-navigation a:hover,
+.page-navigation a.is-active {
+  border-color: #e5d7b9;
+  color: #765523;
+  background: #fbf7ed;
+}
+
+@media (max-width: 520px) {
+  .products-header {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    padding-block: 12px;
+  }
+
+  .products-brand {
+    margin-right: auto;
+  }
+
+  .page-navigation {
+    width: 100%;
+    order: 1;
+  }
+
+  .page-navigation a {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
 /* Layout de catálogo: uma página focada em produtos, sem o menu e os cards de dashboard. */
 .products-page {
   min-width: 320px;
@@ -1670,6 +1720,67 @@ select:focus-visible {
 .form-feedback {
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* O cadastro fica sozinho na pagina de produtos e usa a largura disponivel. */
+.product-actions-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.product-actions-grid #new-product .panel-heading {
+  padding: 30px 36px 20px;
+}
+
+.product-actions-grid #new-product .panel-heading h2 {
+  font-size: clamp(25px, 3vw, 30px);
+}
+
+.product-actions-grid #new-product .dashboard-form {
+  gap: 13px;
+  padding-inline: 36px;
+}
+
+.product-actions-grid #new-product .dashboard-form label {
+  font-size: 15px;
+}
+
+.product-actions-grid #new-product .dashboard-form input,
+.product-actions-grid #new-product .dashboard-form select {
+  height: 52px;
+  font-size: 16px;
+}
+
+.product-panel,
+.product-actions-grid #new-product {
+  animation: lash-panel-enter 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes lash-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 520px) {
+  .product-actions-grid #new-product .panel-heading {
+    padding: 24px 20px 18px;
+  }
+
+  .product-actions-grid #new-product .dashboard-form {
+    padding-inline: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-panel,
+  .product-actions-grid #new-product {
+    animation: none;
+  }
 }
 
 /* Espaçamento da mensagem associada às ações de produto, acima da tabela. */

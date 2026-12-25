@@ -311,6 +311,26 @@ export async function updateProductStatus(userId, productId, isActive) {
 // listProductMovements(userId, productId) para consultar
 // o histórico de entradas e saídas do produto em ordem mais recente primeiro.
 export async function listProductMovements(userId, productId) {
+    // Confirma que o produto existe e pertence ao usuario autenticado.
+    // Produtos inativos continuam tendo historico consultavel.
+    const productResult = await pool.query(
+        `
+            SELECT id
+            FROM products
+            WHERE id = $1
+              AND user_id = $2
+        `,
+        [productId, userId]
+    );
+
+    // Produto ausente e produto de outra conta recebem a mesma resposta,
+    // sem revelar dados de outros usuarios.
+    if (productResult.rows.length === 0) {
+        const error = new Error("Produto nao encontrado.");
+        error.code = "PRODUCT_NOT_FOUND";
+        throw error;
+    }
+
     const result = await pool.query(
         `
         SELECT 
