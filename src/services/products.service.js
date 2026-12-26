@@ -308,6 +308,106 @@ export async function updateProductStatus(userId, productId, isActive) {
     return result.rows[0] ?? null;
 }
 
+// Atualiza apenas os campos cadastrais que o controller ja validou.
+// A transacao permite conferir a unidade e os valores atuais sob bloqueio.
+export async function updateProduct(userId, productId, updateFields) {
+    const client = await pool.connect();
+    let releaseError;
+
+    try {
+        await client.query("BEGIN");
+
+        // O filtro por user_id impede alterar produtos de outra conta.
+        // FOR UPDATE mantem os valores atuais estaveis durante a validacao e o UPDATE.
+        const currentResult = await client.query(
+            `
+                SELECT id, unit, quantity, minimum_quantity
+                FROM products
+                WHERE id = $1
+                  AND user_id = $2
+                FOR UPDATE
+            `,
+            [productId, userId]
+        );
+
+        const currentProduct = currentResult.rows[0];
+
+        // Para outra conta e para ID inexistente, damos a mesma resposta 404.
+        if (!currentProduct) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        // PATCH pode mandar unit, minimum_quantity, ambos ou nenhum deles.
+        // Use os valores enviados quando presentes; nos demais casos, os do banco.
+        const finalUnit = Object.hasOwn(updateFields, "unit")
+            ? updateFields.unit
+            : currentProduct.unit;
+        const finalMinimumQuantity = Object.hasOwn(updateFields, "minimum_quantity")
+            ? updateFields.minimum_quantity
+            : Number(currentProduct.minimum_quantity);
+        const currentQuantity = Number(currentProduct.quantity);
+        const isCountUnit = !["ml", "g"].includes(finalUnit);
+
+        // A constraint products_integer_units exige inteiros para unidades contaveis.
+        // Conferimos saldo e minimo para devolver 400 claro antes de o banco rejeitar.
+        if (
+            isCountUnit &&
+            (!Number.isInteger(finalMinimumQuantity) || !Number.isInteger(currentQuantity))
+        ) {
+            const error = new Error(
+                "Para unidades contaveis, o saldo e a quantidade minima precisam ser inteiros."
+            );
+            error.code = "INVALID_PRODUCT_UNIT_QUANTITIES";
+            throw error;
+        }
+
+        // Cada CASE aplica somente os campos enviados; os outros continuam iguais.
+        // Os nomes das colunas sao fixos e os valores continuam parametrizados.
+        const updatedResult = await client.query(
+            `
+                UPDATE products
+                SET name = CASE WHEN $1 THEN $2::varchar(150) ELSE name END,
+                    category = CASE WHEN $3 THEN $4::varchar(80) ELSE category END,
+                    unit = CASE WHEN $5 THEN $6::varchar(10) ELSE unit END,
+                    minimum_quantity = CASE WHEN $7 THEN $8::numeric(12,3) ELSE minimum_quantity END,
+                    updated_at = NOW()
+                WHERE id = $9
+                  AND user_id = $10
+                RETURNING id, user_id, name, category, unit, quantity,
+                          minimum_quantity, is_active, created_at, updated_at
+            `,
+            [
+                Object.hasOwn(updateFields, "name"),
+                updateFields.name ?? null,
+                Object.hasOwn(updateFields, "category"),
+                updateFields.category ?? null,
+                Object.hasOwn(updateFields, "unit"),
+                updateFields.unit ?? null,
+                Object.hasOwn(updateFields, "minimum_quantity"),
+                updateFields.minimum_quantity ?? null,
+                productId,
+                userId,
+            ]
+        );
+
+        await client.query("COMMIT");
+        return updatedResult.rows[0] ?? null;
+    } catch (error) {
+        // Se alguma validacao ou query falhar, desfaz a transacao antes de soltar a conexao.
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            releaseError = rollbackError;
+            console.error("Falha ao desfazer a transacao de atualizacao:", rollbackError.message);
+        }
+
+        throw error;
+    } finally {
+        client.release(releaseError);
+    }
+}
+
 // listProductMovements(userId, productId) para consultar
 // o histórico de entradas e saídas do produto em ordem mais recente primeiro.
 export async function listProductMovements(userId, productId) {

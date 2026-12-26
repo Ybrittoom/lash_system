@@ -100,6 +100,7 @@ As rotas marcadas como privadas precisam do header `Authorization: Bearer <token
 | `GET` | `/api/v1/me` | JWT | Retorna o perfil autenticado. |
 | `GET` | `/api/v1/products` | JWT | Lista todos os produtos do usuário, ativos e inativos. |
 | `POST` | `/api/v1/products` | JWT | Cadastra produto com saldo zero. |
+| `PATCH` | `/api/v1/products/:productId` | JWT | Edita dados cadastrais de um produto. |
 | `PATCH` | `/api/v1/products/:productId/status` | JWT | Ativa ou desativa um produto do usuário. |
 | `POST` | `/api/v1/products/:productId/movements` | JWT | Registra entrada de estoque. |
 | `GET` | `/api/v1/products/:productId/movements` | JWT | Lista o historico de movimentacoes do produto. |
@@ -141,6 +142,14 @@ Exemplo de body:
 ```
 
 O campo `quantity` não deve ser enviado: produtos novos começam com saldo zero. Para adicionar saldo, registre uma entrada.
+
+### Editar produto
+
+`PATCH /api/v1/products/:productId`
+
+Envie um ou mais campos em JSON: `name`, `category`, `unit` ou `minimum_quantity`. Campos omitidos permanecem iguais. `category` pode ser texto ou `null`; nome e categoria têm os espaços externos removidos. `quantity` e `is_active` não são aceitos nesta rota.
+
+Unidades válidas: `unidade`, `par`, `caixa`, `frasco`, `ml` e `g`. A quantidade mínima deve ser um número não negativo com até três casas decimais. Para unidades diferentes de `ml` e `g`, o saldo e a quantidade mínima precisam ser inteiros. Uma atualização válida retorna `200` com o produto atualizado; dados inválidos retornam `400`, produto ausente ou de outra conta retorna `404` e nome duplicado retorna `409`.
 
 ### Alterar estado do produto
 

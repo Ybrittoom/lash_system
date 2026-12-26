@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticateToken } from "../middleware/auth.middleware.js";
-import { getProducts, getProductMovements, postProducts, postEntry, patchProductStatus, postDeparture } from "../controllers/products.controller.js";
+import { getProducts, getProductMovements, postProducts, postEntry, patchProductStatus, postDeparture, patchProduct } from "../controllers/products.controller.js";
 
 const router = Router();
 
@@ -12,7 +12,7 @@ router.get("/products/:productId/movements", authenticateToken, getProductMoveme
 router.post("/products", authenticateToken, postProducts)
 
 router.patch("/products/:productId/status", authenticateToken, patchProductStatus)
-// TODO: Add PATCH /products/:productId to edit name, category, unit and minimum_quantity.
+router.patch("/products/:productId", authenticateToken, patchProduct)
 //===============
 //SEÇAO DE ESTOQUE(ENTRADA/ SAIDA)
 //===============

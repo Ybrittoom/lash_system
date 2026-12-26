@@ -1,34 +1,31 @@
 # Tarefa atual
 
-## Testar a pagina de movimentacoes
+## Testar a edicao de produto
 
-A pagina `/movements` reune os formularios de entrada e saida e o historico por produto. A pagina `/products` fica com o catalogo e um cadastro maior.
+A rota `PATCH /api/v1/products/:productId` e a validacao no controller/service foram implementadas. Agora valide os casos no Insomnia antes de iniciar outra funcionalidade.
 
 ### Implementacao concluida
 
-- [x] Criada `src/view/movements.html` e a rota de pagina em `src/server.js`.
-- [x] Criados estilos responsivos em `public/css/movements.css`, reaproveitando a paleta do sistema.
-- [x] Criado `public/js/movements.js` para carregar produtos, registrar entradas e saidas e consultar historico.
-- [x] Movidos os formularios de entrada e saida para a nova pagina; a pagina de produtos continua com cadastro e catalogo.
-- [x] Aumentado o cartao de cadastro e adicionado movimento de entrada sutil com suporte a movimento reduzido.
-- [x] Adicionada navegacao entre Produtos e Movimentacoes.
+- [x] Rota autenticada no controller com `PATCH /products/:productId`.
+- [x] Body parcial com whitelist de `name`, `category`, `unit` e `minimum_quantity`.
+- [x] Validacao e normalizacao de nome e categoria.
+- [x] Validacao das unidades permitidas e do valor numerico da quantidade minima.
+- [x] Service atualiza somente os campos enviados, com filtro pelo usuario autenticado.
+- [x] Service valida a regra de inteiros para unidades contaveis usando a unidade final e os valores atuais.
+- [x] `updated_at` e atualizado; conflito de nome continua protegido pelo indice unico do banco.
 
-### Testes manuais pendentes
+### Testes manuais
 
-- [ ] Abrir `/movements` autenticado e confirmar que a pagina carrega.
-- [ ] Registrar uma entrada valida; confirmar o saldo atualizado e a nova linha no historico.
-- [ ] Registrar uma saida valida; confirmar o saldo atualizado e a nova linha no historico.
-- [ ] Tentar retirar mais que o saldo; confirmar mensagem de saldo insuficiente e que o saldo nao muda.
-- [ ] Filtrar o historico por entrada e saida.
-- [ ] Selecionar um produto sem historico e confirmar a mensagem de lista vazia.
-- [ ] Trocar o produto selecionado e observar o brilho suave no cartao do historico.
-- [ ] Observar as linhas, o destaque dourado e os simbolos animando quando o historico carrega.
-- [ ] Abrir `/movements` sem token e confirmar o redirecionamento para login.
-
-### TODO da proxima tarefa
-
-- `src/routes/products.routes.js`: logo abaixo da rota de status, implementar `PATCH /products/:productId` para editar nome, categoria, unidade e quantidade minima.
+- [ ] Alterar somente `name` e confirmar que os outros campos ficaram iguais.
+- [ ] Alterar somente `category`; testar texto, `null` e texto vazio.
+- [ ] Alterar somente `minimum_quantity` com numero valido.
+- [ ] Alterar `unit` entre unidades permitidas.
+- [ ] Enviar body vazio, campo desconhecido, nome vazio/longo e quantidade invalida; esperar `400`.
+- [ ] Testar unidade contavel com saldo/minimo fracionario e confirmar `400` sem alteracao.
+- [ ] Usar ID inexistente ou de outra conta e confirmar `404`.
+- [ ] Tentar nome duplicado e confirmar `409`.
+- [ ] Confirmar que `quantity` e `is_active` sao rejeitados e continuam usando os endpoints proprios.
 
 ## Proxima tarefa depois dos testes
 
-Implementar a edicao dos dados cadastrais do produto. Nao permitir que essa rota altere `quantity` ou `is_active`; esses campos ja possuem fluxos proprios.
+Implementar alertas e filtro de estoque baixo com base em `minimum_quantity`.

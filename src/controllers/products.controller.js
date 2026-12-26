@@ -3,6 +3,7 @@ import {
     registerProduct,
     registerEntry,
     updateProductStatus,
+    updateProduct,
     recordDeparture,
     listProductMovements
 } from "../services/products.service.js";
@@ -32,7 +33,7 @@ export async function getProductMovements(req, res, next) {
         const userId = req.user.id//pegando o ID do usuario
         const productId = req.params.productId; // ID do produto definido no caminho da rota.
 
-        if(!isValidPostgresBigIntId(productId)) {//validaçao
+        if (!isValidPostgresBigIntId(productId)) {//validaçao
             return res.status(400).json({
                 error: "productId deve ser um inteiro positivo valido!"
             })
@@ -230,23 +231,23 @@ export async function postDeparture(req, res, next) {
         const userId = req.user.id;
         const productId = req.params.productId;
 
-        if(!isValidPostgresBigIntId(productId)) {
+        if (!isValidPostgresBigIntId(productId)) {
             return res.status(400).json({
                 error: "productId deve ser um inteiro positivo valido!"
             })
         }
-        
+
         //o endpoit espera um JSON, nao um arrey, null ou outro tipo
-        if(!isJsonObject(req.body)) {
+        if (!isJsonObject(req.body)) {
             return res.status(400).json({
                 error: "O corpo da requisiçao deve ser um objeto JSON",
             })
         }
 
         //extrai os campos antes de validar para que quantity ja exista nesta etapa
-        const {quantity, notes} = req.body;
+        const { quantity, notes } = req.body;
 
-        if(!isValidAmount(quantity) || quantity <= 0) {
+        if (!isValidAmount(quantity) || quantity <= 0) {
             return res.status(400).json({
                 error: "quantity deve ser um numero positivo com ate tres casas decimais"
             })
@@ -260,20 +261,20 @@ export async function postDeparture(req, res, next) {
         }
 
         const departure = await recordDeparture(userId, productId, quantity, notes)
-        
-        return res.status(201).json({departure})
+
+        return res.status(201).json({ departure })
 
     } catch (error) {
-        if(error.code === "PRODUCT_NOT_FOUND") {
+        if (error.code === "PRODUCT_NOT_FOUND") {
             return res.status(404).json({ error: error.message })
         }
 
-        if (error.code === "INVALID_EXIT_QUANTITY" || error.code === "INVALID_EXIT_NOTES"){
+        if (error.code === "INVALID_EXIT_QUANTITY" || error.code === "INVALID_EXIT_NOTES") {
             return res.status(400).json({ error: error.message })
         }
 
-        if(error.code === "INSUFFICIENT_STOCK") {
-            return res.status(409).json({ error: error.message})
+        if (error.code === "INSUFFICIENT_STOCK") {
+            return res.status(409).json({ error: error.message })
         }
 
         return next(error);
@@ -297,24 +298,24 @@ export async function patchProductStatus(req, res, next) {
     }
 
     // O body precisa ser um objeto JSON, e não null ou um array.
-  if (
-    req.body === null ||
-    typeof req.body !== "object" ||
-    Array.isArray(req.body)
-  ) {
-    return res.status(400).json({
-      error: "O corpo da requisição deve ser um objeto JSON.",
-    });
-  }
+    if (
+        req.body === null ||
+        typeof req.body !== "object" ||
+        Array.isArray(req.body)
+    ) {
+        return res.status(400).json({
+            error: "O corpo da requisição deve ser um objeto JSON.",
+        });
+    }
 
     const { is_active } = req.body;
 
-     // O JSON deve conter true ou false de verdade, não textos como "false".
-  if (typeof is_active !== "boolean") {
-    return res.status(400).json({
-      error: "is_active deve ser true ou false.",
-    });
-  }
+    // O JSON deve conter true ou false de verdade, não textos como "false".
+    if (typeof is_active !== "boolean") {
+        return res.status(400).json({
+            error: "is_active deve ser true ou false.",
+        });
+    }
 
     try {
         // O middleware JWT validou o token e colocou o usuário autenticado aqui.
@@ -333,5 +334,126 @@ export async function patchProductStatus(req, res, next) {
     } catch (error) {
         // Encaminha falhas e conflito de nome ao middleware global de erros.
         return next(error);
+    }
+}
+
+export async function patchProduct(req, res, next) {
+    const productId = req.params.productId
+
+    if (!isValidPostgresBigIntId(productId)) {
+        return res.status(400).json({
+            error: "O productId deve ser um inteiro positivo valido"
+        });
+    }
+
+    //o body precisa ser um JSON e nao null ou um arrey
+    if (!isJsonObject(req.body)) {
+        return res.status(400).json({
+            error: "O corpo da requisiçao deve ser um objeto JSON"
+        })
+    }
+
+    // Lista explicita protege a rota: saldo e estado ativo usam endpoints proprios.
+    const allowedFields = ["name", "category", "unit", "minimum_quantity"];
+    const fieldsSent = Object.keys(req.body);
+
+    //PATCH sem campos nao tem nada para atualizar
+    if (fieldsSent.length === 0) {
+        return res.status(400).json({
+            error: "Envie pelo menos um campo para atualizar.",
+        });
+    }
+
+    //descobre se veio alguma chave fora da lista permitida
+    const invalidFields = fieldsSent.filter(
+        (field) => !allowedFields.includes(field)
+    );
+
+    if (invalidFields.length > 0) {
+        return res.status(400).json({
+            error: `Campos nao permitidos: ${invalidFields.join(",")}`
+        })
+    }
+
+    const updateFields = {};
+    const validationErrors = [];
+
+    // PATCH e parcial: so validamos name se a propriedade veio no JSON.
+    if (Object.hasOwn(req.body, "name")) {
+        const name = req.body.name;
+
+        if (typeof name !== "string" || name.trim().length === 0) {
+            validationErrors.push("name deve ser um texto nao vazio.");
+        } else if (name.trim().length > 150) {
+            validationErrors.push("name deve ter no maximo 150 caracteres.");
+        } else {
+            // Guardamos a versao sem espacos extras para o service.
+            updateFields.name = name.trim();
+        }
+    }
+
+    // O helper confere tipo number, valor nao negativo, limite da coluna e 3 casas decimais.
+    if (Object.hasOwn(req.body, "minimum_quantity")) {
+        const minimumQuantity = req.body.minimum_quantity;
+
+        if (!isValidAmount(minimumQuantity)) {
+            validationErrors.push("minimum_quantity deve ser um numero nao negativo com ate 3 casas decimais.");
+        } else {
+            updateFields.minimum_quantity = minimumQuantity;
+        }
+    }
+
+    if (Object.hasOwn(req.body, "category")) {
+        const category = req.body.category;
+
+        if (category !== null && (typeof category !== "string" || category.trim().length > 80)) {
+            validationErrors.push("category deve ser um texto de até 80 caracteres ou null.");
+        } else {
+            // Texto vazio vira null, igual ao comportamento do cadastro de produto.
+            updateFields.category = typeof category === "string" ? category.trim() || null : null;
+        }
+    }
+
+    // Esta lista precisa acompanhar as opcoes do CHECK constraint em schema_inicial.sql.
+    if (Object.hasOwn(req.body, "unit")) {
+        const allowedUnits = ["unidade", "par", "caixa", "frasco", "ml", "g"];
+
+        if (typeof req.body.unit !== "string" || !allowedUnits.includes(req.body.unit)) {
+            validationErrors.push(`unit deve ser uma destas opcoes: ${allowedUnits.join(", ")}.`);
+        } else {
+            updateFields.unit = req.body.unit;
+        }
+    }
+
+    // A regra de inteiro depende da unidade final, que pode estar salva no banco.
+    // O service tem acesso a esse valor e valida a combinacao antes do UPDATE.
+
+    if (validationErrors.length > 0) {
+        return res.status(400).json({
+            error: "Dados do produto invalidos.",
+            details: validationErrors,
+        });
+    }
+
+    try {
+        // o middleware JWT validou ja o token e colocou o usuario autenticado aqui
+        //esse id limita a atualizaçao aos produtos pertencentes a conta atual
+        const userId = req.user.id
+
+        const product = await updateProduct(userId, productId, updateFields)
+
+        if (!product) {
+            return res.status(404).json({ error: "Produto nao encontrado!" })
+        }
+
+        return res.status(200).json({
+            product
+        })
+    } catch (error) {
+        if (error.code === "INVALID_PRODUCT_UNIT_QUANTITIES") {
+            return res.status(400).json({ error: error.message });
+        }
+
+        return next(error)
     }
 }
